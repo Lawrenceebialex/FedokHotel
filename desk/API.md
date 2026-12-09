@@ -1,20 +1,9 @@
 # Staff dashboard ↔ Worker API
 
 **Worker:** `https://fedok144-api.lawrenceebialex.workers.dev`  
-**Pages origin:** `https://fedokhotel.pages.dev` (only CORS-allowed origin)
+**Pages origin:** `https://fedokhotel.pages.dev` (CORS allow-list)
 
-## Live verification (2026-11-24)
-
-| Check | Result |
-|-------|--------|
-| `GET /health` | **200** `{ worker: "online", database: "connected", storage: "connected" }` |
-| CORS preflight from `fedokhotel.pages.dev` | **204** with `Access-Control-Allow-Credentials: true` |
-| `GET /api/config/rooms` unauthenticated | **401** |
-| `GET /api/reports/dashboard` unauthenticated | **401** |
-| `GET /api/auth/me` unauthenticated | **401** |
-| `POST /api/auth/login` invalid body | **500** internal_error (likely `login_attempts` / rate-limit schema gap on production D1 — needs investigation before production login testing) |
-
-## Frontend config
+## Config
 
 ```html
 <script>
@@ -22,40 +11,35 @@ window.FEDOK_STAFF_CONFIG = {
   apiBase: "https://fedok144-api.lawrenceebialex.workers.dev"
 };
 </script>
+<script src="staff.js"></script>
 ```
 
-Already set in `desk/index.html`. Open desk only from Pages so cookies + CORS work.
+Serve desk from the Pages origin so cookie sessions and CORS work.
 
-## Auth contract
+## Auth
 
 | Method | Path | Notes |
 |--------|------|-------|
-| POST | `/api/auth/login` | `{ username, password }` → staff + `csrf_token` + cookies |
-| GET | `/api/auth/me` | session restore |
-| POST | `/api/auth/logout` | clears session; needs `X-CSRF-Token` matching `fedok_csrf` cookie |
+| POST | `/api/auth/login` | Body `{ username, password }`. Response includes `staff`, `expires_at`, `csrf_token`. Sets session + `fedok_csrf` cookies. |
+| GET | `/api/auth/me` | Session restore; `{ staff }`. |
+| POST | `/api/auth/logout` | Requires cookie session + `X-CSRF-Token` matching `fedok_csrf`. |
 
-## Role behaviour
+Invalid credentials: **401** `invalid_credentials` (not 500 after migration 002 + rate-limit fail-open).
 
-| Role | Dashboard data |
-|------|----------------|
-| manager | `GET /api/reports/dashboard` |
-| receptionist | rooms + reservations (no reports:read) |
-| kitchen | limited; no reception metrics |
+## Reception data
 
-## Search / departures backend (recommended)
+| Method | Path | Permission |
+|--------|------|------------|
+| GET | `/api/config/rooms` | `config:read` (manager, receptionist) |
+| GET | `/api/reservations` | `reservations:read` — filters: `status`, `from`/`to` (check_in_date), `reference` |
+| GET | `/api/reports/dashboard` | `reports:read` (**manager only**) |
 
-Extend `listReservations` with:
-- `guest` / `phone` query params (parameterized LIKE, min 2 chars)
-- `checkout_from` / `checkout_to` for departures
+Receptionist stats are built from rooms + reservations. Managers use the dashboard report when permitted.
 
-Local patch prepared; deploy with Worker after review. Until deployed, frontend falls back to client-side departure filter where needed.
+## Search limits
+
+Backend list supports **booking reference** (and status/date). Guest name and phone search are **not** implemented on the API; the desk shows an honest message for those modes.
 
 ## CSRF
 
-State-changing requests with cookie session require `X-CSRF-Token` = `fedok_csrf` cookie value, and Origin `https://fedokhotel.pages.dev`.
-
-## Outstanding
-
-1. Production login returns 500 on bad credentials — fix rate-limit / `login_attempts` table before staff can sign in live.
-2. Full auth UI + CSRF logout + guest/phone search need the complete `desk/staff.js` body committed and Worker search patch deployed.
-3. Do not claim manager/receptionist live login tests until (1) is fixed.
+Mutations with a cookie session require header `X-CSRF-Token` equal to the `fedok_csrf` cookie value, and an allowed Origin.
