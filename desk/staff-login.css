@@ -1,0 +1,11 @@
+/* Login overlay for desk/staff.js — kept separate to avoid rewriting full staff.css */
+.login-overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(14,34,23,.55);backdrop-filter:blur(6px)}
+.login-overlay.on{display:flex}
+.login-card{width:min(400px,100%);background:var(--paper,#fffdf9);border-radius:14px;padding:28px 26px 22px;box-shadow:0 24px 60px rgba(14,34,23,.28)}
+.login-brand{font:500 11px/1 var(--sans,system-ui);letter-spacing:.18em;text-transform:uppercase;color:var(--brass-ink,#7a6224);margin-bottom:10px}
+.login-card h2{font:500 26px/1.15 var(--serif,Georgia,serif);margin-bottom:6px}
+.login-sub{color:var(--muted,#686c70);font-size:14px;margin-bottom:18px}
+.login-card .field{margin-bottom:12px}
+.login-card .btn{width:100%;margin-top:8px}
+.login-card .msg{min-height:1.2em;font-size:13px;color:var(--danger,#9a2f2f);margin:4px 0 0}
+.login-foot{margin-top:16px;font-size:12px;color:var(--muted,#686c70);line-height:1.4}
