@@ -7,8 +7,8 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "test": "node test/phase2-auth.test.js",
-    "migrate:local": "echo 'Run: npx wrangler d1 execute fedok144-db --remote --file=./migrations/001_staff_auth.sql'"
+    "test": "node test/login-ratelimit.test.js && node test/phase7-reports.test.js && node test/phase8-hardening.test.js",
+    "migrate:local": "echo 'Review migrations under ./migrations before applying remotely'"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
